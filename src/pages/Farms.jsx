@@ -7,7 +7,8 @@ import {
   useJsApiLoader,
 } from "@react-google-maps/api";
 import { useNavigation } from "../navigation/useNavigation";
-import { fetchFarmList as fetchFarms, fetchZipCenter, normalizeZip } from "../lib/farmsApi";
+import { fetchFarmList as fetchFarms, fetchZipCenter } from "../lib/farmsApi";
+import { coordinates, distanceMiles, normalizeZip } from "../lib/zipLocation";
 import { storageUrl, fallbackFarmLogo } from "../lib/farmPhotos";
 
 const DEFAULT_CENTER = { lat: 47.655, lng: -122.303 };
@@ -26,9 +27,7 @@ const deliversTo = (farm, zip) => {
 };
 
 // Farms without usable coordinates get no map pin (avoids pins at NaN).
-const hasCoords = (farm) =>
-  Number.isFinite(Number(farm.lat)) && Number.isFinite(Number(farm.lng)) &&
-  farm.lat !== null && farm.lng !== null;
+const hasCoords = (farm) => coordinates(farm.lat, farm.lng) !== null;
 
 const FILTERS = [
   { id: "delivers", label: "Delivers to me", test: deliversTo },
@@ -39,32 +38,6 @@ const FILTERS = [
     test: (farm) => (farm.tags ?? []).includes("Grass-finished"),
   },
 ];
-
-// Straight-line distance in miles between two { lat, lng } points
-const toRad = (deg) => (deg * Math.PI) / 180;
-
-function milesBetween(a, b) {
-  const R = 3958.8;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-
-// fetchZipCenter may return [lat, lng], { lat, lng } or { latitude, longitude }.
-// Turn any of those into { lat, lng }, or null if it isn't usable.
-function toLatLng(center) {
-  if (!center) return null;
-
-  const lat = Number(Array.isArray(center) ? center[0] : center.lat ?? center.latitude);
-  const lng = Number(Array.isArray(center) ? center[1] : center.lng ?? center.lon ?? center.longitude);
-
-  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
-}
 
 export default function Farms() {
   const { zip } = useNavigation();
@@ -106,32 +79,22 @@ export default function Farms() {
     };
   }, [attempt]);
 
-  // ZIP -> coordinates, so distances follow the ZIP
-  const [origin, setOrigin] = useState(null);
+  const [zipResult, setZipResult] = useState(null);
+  const origin = zipResult?.zip === zip ? zipResult.point : null;
+  const lookingUpZip = Boolean(zip) && zipResult?.zip !== zip;
 
   useEffect(() => {
-    // Drop the old ZIP's distances right away so they never show for the new ZIP
-    setOrigin(null);
     if (!zip) return;
-
-    let cancelled = false;
-
+    let current = true;
     fetchZipCenter(zip)
-      .then((center) => {
-        if (cancelled) return;
-        const point = toLatLng(center);
-        if (!point) console.warn(`No coordinates for ZIP ${zip}:`, center);
-        setOrigin(point);
+      .then((point) => {
+        if (current) setZipResult({ zip, point });
       })
-      .catch((err) => {
-        console.error("fetchZipCenter failed:", err);
-        if (!cancelled) setOrigin(null);
+      .catch(() => {
+        if (current) setZipResult({ zip, point: null });
       });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [zip, isLoaded]);
+    return () => { current = false; };
+  }, [zip]);
 
   const [sort, setSort] = useState("closest");
   const [filters, setFilters] = useState([]);
@@ -148,20 +111,19 @@ export default function Farms() {
   const farmsWithMiles = useMemo(
     () =>
       data.farms.map((farm) => {
-        const exactMiles = origin && hasCoords(farm)
-          ? milesBetween(origin, { lat: Number(farm.lat), lng: Number(farm.lng) })
-          : null;
-        const valid = Number.isFinite(exactMiles);
+        const exactMiles = distanceMiles(origin, farm.lat, farm.lng);
 
         return {
           ...farm,
-          exactMiles: valid ? exactMiles : null,
-          miles: valid ? Math.round(exactMiles) : null,
+          exactMiles,
+          miles: exactMiles == null ? null : Math.round(exactMiles),
         };
       }),
     [data.farms, origin]
   );
 
+  const hasDistances = farmsWithMiles.some((farm) => farm.exactMiles != null);
+  const activeSort = hasDistances ? sort : "az";
   const results = useMemo(() => {
     const activeFilters = FILTERS.filter((f) => filters.includes(f.id));
     const filtered = farmsWithMiles.filter((farm) =>
@@ -169,7 +131,7 @@ export default function Farms() {
     );
 
     return [...filtered].sort((a, b) => {
-      if (sort === "closest") {
+      if (activeSort === "closest") {
         // Farms without a distance go last
         if (a.exactMiles == null && b.exactMiles != null) return 1;
         if (b.exactMiles == null && a.exactMiles != null) return -1;
@@ -179,7 +141,7 @@ export default function Farms() {
       }
       return a.name.localeCompare(b.name);
     });
-  }, [farmsWithMiles, filters, sort, zip]);
+  }, [farmsWithMiles, filters, activeSort, zip]);
 
   const deliverCount = results.filter((farm) => deliversTo(farm, zip)).length;
   const hoveredFarm = results.find((farm) => farm.id === hoveredId) || null;
@@ -192,8 +154,9 @@ export default function Farms() {
 
   const [map, setMap] = useState(null);
 
-  const hoverLat = circleFarm ? Number(circleFarm.lat) : null;
-  const hoverLng = circleFarm ? Number(circleFarm.lng) : null;
+  const hoverPoint = circleFarm && coordinates(circleFarm.lat, circleFarm.lng);
+  const hoverLat = hoverPoint?.lat;
+  const hoverLng = hoverPoint?.lng;
 
   useEffect(() => {
     if (!map || hoverLat == null || hoverLng == null) return;
@@ -239,12 +202,22 @@ export default function Farms() {
 
             <label className="farms-sort">
               <span>Sort:</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="closest">Closest</option>
+              <select value={activeSort} onChange={(e) => setSort(e.target.value)}>
+                <option value="closest" disabled={!hasDistances}>Closest</option>
                 <option value="az">A–Z</option>
               </select>
             </label>
           </div>
+
+          {data.status === "ready" && !hasDistances && (
+            <p className="farms-panel__count" role="status">
+              {!zip
+                ? "Set your ZIP to sort by distance."
+                : lookingUpZip
+                  ? "Looking up distances…"
+                  : "Distances are unavailable for this ZIP. Showing farms A–Z."}
+            </p>
+          )}
 
           {/* Loading */}
           {data.status === "loading" && (

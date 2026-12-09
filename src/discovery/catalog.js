@@ -1,3 +1,4 @@
+import { distanceMiles, fetchZipLocation } from "../lib/zipLocation";
 import { availablePackages, loadStock } from "../lib/cutAvailability";
 // Preview IDs, names and prices match the farm pages on the farmpages branch.
 const farms = [
@@ -68,30 +69,23 @@ const products = [
     in_stock: available_packages > 0,
   }),
 );
-const centers = { 98105: [47.661, -122.29], 98101: [47.61, -122.334] };
 export const preview =
   !import.meta.env.VITE_SUPABASE_URL && !import.meta.env.VITE_SUPABASE_ANON_KEY;
 export async function loadCatalog(zip) {
-  if (preview) return { farms, products, center: centers[zip] };
+  if (preview) return { farms, products, center: await fetchZipLocation(zip) };
   const { supabase } = await import("../lib/supabase");
-  const [f, p, z, zones] = await Promise.all([
+  const [f, p, center, zones] = await Promise.all([
     supabase.from("farms").select("*"),
     supabase.from("cuts").select("*, cow_parts(name)").eq("is_live", true),
-    zip
-      ? supabase
-          .from("zip_centers")
-          .select("lat,lng")
-          .eq("zip", zip)
-          .maybeSingle()
-      : { data: null },
+    fetchZipLocation(zip, supabase),
     supabase.from("delivery_zones").select("farm_id, zip_codes"),
   ]);
-  for (const result of [f, p, z, zones]) if (result.error) throw result.error;
+  for (const result of [f, p, zones]) if (result.error) throw result.error;
   const stock = await loadStock(supabase, p.data.map(cut => cut.id));
   return {
     farms: f.data.map((farm) => catalogFarm(farm, zones.data)),
     products: p.data.map(cut => catalogCut(cut, stock.get(cut.id))),
-    center: z.data && [z.data.lat, z.data.lng],
+    center,
   };
 }
 // Adapt the shared Supabase schema to the shopper card fields.
@@ -125,19 +119,14 @@ export function catalogCut(cut, stock) {
     featured: cut.is_featured,
   };
 }
-function miles(center, farm) {
-  if (!center || farm.lat == null || farm.lng == null) return Infinity;
-  const rad = Math.PI / 180;
-  const a =
-    Math.sin(((farm.lat - center[0]) * rad) / 2) ** 2 +
-    Math.cos(center[0] * rad) *
-      Math.cos(farm.lat * rad) *
-      Math.sin(((farm.lng - center[1]) * rad) / 2) ** 2;
-  return 7918 * Math.asin(Math.sqrt(Math.min(1, a)));
-}
 export function visibleCatalog(data, zip) {
   const nearest = data.farms
-    .map((f) => ({ ...f, miles: miles(data.center, f) }))
+    .map((farm) => {
+      const miles = distanceMiles(data.center, farm.lat, farm.lng) ?? Infinity;
+      const offersFulfillment = !zip || farm.delivery_zips?.includes(zip) ||
+        Boolean(farm.pickup && miles <= 100);
+      return { ...farm, miles, offersFulfillment };
+    })
     .sort((a, b) => a.miles - b.miles);
   const byId = new Map(nearest.map((f) => [String(f.id), f]));
   const items = data.products
@@ -148,9 +137,7 @@ export function visibleCatalog(data, zip) {
         p.in_stock &&
         (p.status == null || p.status.toLowerCase() === "live") &&
         (p.available_packages == null || p.available_packages > 0) &&
-        (!zip ||
-          p.farm.delivery_zips?.includes(zip) ||
-          (p.farm.pickup && p.farm.miles <= 100)),
+        p.farm.offersFulfillment,
     );
   const featured = items
     .filter((p) => p.featured === true)
@@ -161,7 +148,7 @@ export function visibleCatalog(data, zip) {
         (b.available_packages ?? 0) - (a.available_packages ?? 0),
     )
     .slice(0, 4);
-  return { farms: nearest, items, featured };
+  return { farms: nearest, items, featured, hasZipLocation: Boolean(data.center) };
 }
 
 // The producer demo and the shopper catalogue start with the same ranch.
