@@ -25,7 +25,7 @@ const money = (n) => `$${n.toFixed(2)}`;
 // Columns the page needs from Supabase, with the farm joined in via cuts.farm_id.
 const CUT_COLUMNS = `
   id, name, description, photo, cooking_tags,
-  price_per_pound, pounds_per_package, is_live,
+  price_per_pound, pounds_per_package, is_live, cow_parts(name),
   farm:farms ( id, name, town, state, logo )
 `;
 
@@ -38,7 +38,7 @@ const asUrl = (v) =>
 // Price, stock, farm, name and photo come from Supabase; written content
 // (cook steps, cow region, blurbs) still comes from lib/products.js.
 function toProduct(row, stock) {
-  const content = contentFor(row.name);
+  const content = contentFor(row.name, row.cow_parts?.name);
   const dbSize = Number(row.pounds_per_package) || null;
   const defaultSize = dbSize ?? content.defaultSize;
   const packSizes = [...new Set([...content.packSizes, defaultSize])].sort((a, b) => a - b);
@@ -251,10 +251,12 @@ export default function ProductPage() {
             <h1 className="product-summary__name">{product.name}</h1>
             <p className="product-summary__blurb">{product.blurb}</p>
 
-            <div className="product-why">
-              <h2 className="product-why__label">Why it's underrated</h2>
-              <p className="product-why__text">{product.underrated}</p>
-            </div>
+            {product.underrated && (
+              <div className="product-why">
+                <h2 className="product-why__label">Why it's underrated</h2>
+                <p className="product-why__text">{product.underrated}</p>
+              </div>
+            )}
 
             <div className="product-farm">
               {product.farm.logo ? (
