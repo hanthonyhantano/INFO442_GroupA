@@ -1,3 +1,5 @@
+import { cuts } from "../discovery/cuts";
+
 // Written content for products that isn't in Supabase yet (blurbs, cook steps,
 // cow region, delivery placeholders). Price, stock, farm, name and photo now
 // come from the Supabase `cuts` table; see contentFor() below.
@@ -30,7 +32,6 @@ const COOK = {
 const base = {
   tags: ["Underrated"],
   blurb: "Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do.",
-  underrated: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
   packSizes: [2, 2.5, 3],
   nextDelivery: "Wed, Oct 22",
   deliveryZips: ["98105", "98101"],
@@ -81,6 +82,11 @@ PRODUCTS.forEach((p) => {
 // Supabase cut names that differ from the product names above
 const ALIASES = {
   crosscutshank: "beefshank",
+  flatironsteak: "flatiron",
+  newyorkstrip: "nystrip",
+  newyorkstripsteak: "nystrip",
+  ribeye: "ribeyesteak",
+  topsirloinsteak: "topsirloin",
   beefcheek: "beefcheeks",
 };
 
@@ -91,9 +97,27 @@ const EXTRA = {
 
 const bySlug = Object.fromEntries(PRODUCTS.map((p) => [slug(p.name), p]));
 
+const underratedByCut = {
+  groundbeef: "Ground beef is easy to overlook beside steaks, but it can anchor several meals. Brown it in a hot skillet for crisp edges, then use it in tacos, rice bowls, or a tomato sauce.",
+  ribeyesteak: "Ribeye gets attention as a steakhouse cut, yet its marbling also makes it useful for a shared meal. Sear one, let it rest, and slice it across the grain to serve over vegetables or potatoes.",
+  chuckroast: "Chuck roast comes from the shoulder, where working muscles develop deep flavor. A slow braise softens the connective tissue and gives you tender meat for pot roast, sandwiches, or tacos.",
+  shortribs: "Short ribs have more connective tissue than a ribeye, so a slow braise brings out a different kind of richness. The cooking liquid thickens as the meat softens, giving you a sauce for polenta or mashed potatoes.",
+  denversteak: "Denver steak comes from the shoulder, a section many shoppers associate with pot roast. This well-marbled cut works over high heat. Sear it, then slice across the grain.",
+  flatiron: "Flat iron comes from the shoulder blade. Once the tough center seam is removed, the remaining steak is tender and cooks quickly. It’s a good choice for a hot skillet or grill.",
+  nystrip: "A New York strip has a firmer bite than a ribeye. Give the fat edge a moment against a hot pan to brown it, then slice the rested steak for sharing.",
+  topsirloin: "Top sirloin offers a lean steak with a firm bite and plenty of beef flavor. Cut it into cubes for skewers or sear it whole and slice it for bowls or salads.",
+  brisket: "Brisket gets attention for barbecue, but it also works in a covered pot. Slow cooking helps soften its connective tissue, and leftovers make good sandwiches the next day.",
+  flanksteak: "Flank has a long, visible grain that makes it easy to see where to slice. A quick sear and thin slices across that grain make it particularly useful for fajitas and stir-fries.",
+  eyeofround: "Eye of round’s even shape and low fat make it easy to turn into thin roast beef slices. Let the roast rest and slice it across the grain for sandwiches.",
+  beefshank: "Beef shank combines a hardworking leg muscle with a marrow bone in cross-cut pieces. Slow cooking softens the meat and gives soups and braises a fuller broth.",
+  oxtail: "Oxtail takes time to cook, but the meat tucked around the bones is flavorful. Simmering the pieces releases gelatin into the broth, which gives stews body.",
+  beefcheeks: "Beef cheeks do a lot of work, so they need time to become tender. Braise them slowly and shred the meat into tacos or serve it with the reduced cooking liquid.",
+  skirtsteak: "Skirt steak’s thin shape gives it lots of surface area to brown in a hot pan. Its pronounced grain rewards thin slices across it, especially for fajitas.",
+};
+
+// Use the cut guide's regional notes for new listings without a named blurb.
 // Written content for a Supabase cut, matched by name.
-// Falls back to the placeholder copy so every cut gets a full page.
-export function contentFor(cutName) {
+export function contentFor(cutName, category) {
   const s = slug(cutName);
   const key = ALIASES[s] ?? s;
   const p = bySlug[key];
@@ -102,6 +126,7 @@ export function contentFor(cutName) {
     cut: null,
     defaultSize: base.packSizes[1],
     ...EXTRA[key],
+    underrated: underratedByCut[key] ?? cuts[category]?.[0] ?? null,
     ...(p && {
       cut: p.cut,
       tags: p.tags,
