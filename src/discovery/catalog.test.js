@@ -24,7 +24,7 @@ describe("marketplace selection", () => {
       { ...product, id: 6, in_stock: false },
     ];
     const result = visibleCatalog(
-      { farms, products, center: [47.66, -122.29] },
+      { farms, products, center: { lat: 47.66, lng: -122.29 } },
       "98105",
     );
     expect(result.items.map((p) => p.id)).toEqual([1, 2]);

@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { fetchZipLocation } from "./zipLocation.js";
 // Farm images live in the Supabase "farm_photos" storage bucket (not a table).
 import { storageUrl, fallbackFarmLogo, fallbackFarmCover } from "./farmPhotos.js";
 
@@ -34,45 +35,8 @@ export async function fetchFarms() {
   return data.map(toFarm);
 }
 
-/** "98926-1234" / 98926 / " 98926 " -> "98926", or null if it isn't a ZIP. */
-export function normalizeZip(zip) {
-  const match = String(zip ?? "").trim().match(/^(\d{5})/);
-  return match ? match[1] : null;
-}
-
-/** Ask Google for a ZIP's center. Needs the Maps script loaded (window.google). */
-function geocodeZip(zip) {
-  if (!window.google?.maps?.Geocoder) {
-    return Promise.reject(new Error("Google Maps isn't loaded yet"));
-  }
-
-  return new window.google.maps.Geocoder()
-    .geocode({ componentRestrictions: { country: "US", postalCode: zip } })
-    .then(({ results }) => {
-      const loc = results?.[0]?.geometry?.location;
-      return loc ? [loc.lat(), loc.lng()] : null;
-    });
-}
-
-/**
- * [lat, lng] of a ZIP code's center, or null if it can't be found.
- * Uses the zip_centers table first, then falls back to Google geocoding,
- * so no ZIP has to be added by hand.
- */
-export async function fetchZipCenter(zip) {
-  const clean = normalizeZip(zip);
-  if (!clean) return null;
-
-  const { data, error } = await supabase
-    .from("zip_centers")
-    .select("lat, lng")
-    .eq("zip", clean)
-    .maybeSingle();
-
-  if (error) console.warn("zip_centers lookup failed, trying Google:", error);
-  if (data?.lat != null && data?.lng != null) return [data.lat, data.lng];
-
-  return geocodeZip(clean);
+export function fetchZipCenter(zip) {
+  return fetchZipLocation(zip, supabase);
 }
 
 /** One farm with its pickup locations, for the Farm page. Returns null if it doesn't exist. */
