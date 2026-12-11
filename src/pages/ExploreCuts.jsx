@@ -4,23 +4,42 @@ import { cuts } from "../discovery/cuts";
 import CowDiagram from "../discovery/CowDiagram";
 import { CatalogState } from "../discovery/Content";
 import { useCatalog } from "../discovery/useCatalog";
-import { useNavigation } from "../navigation/useNavigation";
+import { useCart } from "../cart/CartContext";
 function StockItem({ cut }) {
-  const { quantities, addPackage } = useNavigation();
-  const [message, setMessage] = useState("");
+  const { items, addToCart } = useCart();
+  const [status, setStatus] = useState("idle");
   useEffect(() => {
-    if (!message) return;
-    const timer = setTimeout(() => setMessage(""), 2000);
+    if (status !== "added" && status !== "full") return;
+    const timer = setTimeout(() => setStatus("idle"), 2000);
     return () => clearTimeout(timer);
-  }, [message]);
-  function add() {
-    if ((quantities[cut.id] ?? 0) >= cut.available_packages) {
-      setMessage("All available packages are already in your cart");
+  }, [status]);
+  // Every package size of a cut is its own cart row, and they share the stock.
+  const inCart = items
+    .filter((item) => item.cutId === cut.id)
+    .reduce((sum, item) => sum + item.quantity, 0);
+  async function add() {
+    if (status === "adding") return;
+    if (inCart >= cut.available_packages) {
+      setStatus("full");
       return;
     }
-    addPackage(cut.id, cut.available_packages);
-    setMessage("Added ✓");
+    setStatus("adding");
+    try {
+      await addToCart(cut.id, 1);
+      setStatus("added");
+    } catch (err) {
+      console.error("Add to cart failed:", err);
+      setStatus("error");
+    }
   }
+  const message =
+    status === "added"
+      ? "Added ✓"
+      : status === "full"
+        ? "All available packages are already in your cart"
+        : status === "error"
+          ? "Could not add to cart. Try again."
+          : "";
   return (
     <li>
       <div>
@@ -30,10 +49,12 @@ function StockItem({ cut }) {
         </small>
       </div>
       {cut.available_packages != null && (
-        <button onClick={add}>{message === "Added ✓" ? message : "Add"}</button>
+        <button onClick={add} disabled={status === "adding"}>
+          {status === "adding" ? "Adding…" : status === "added" ? "Added ✓" : "Add"}
+        </button>
       )}
       {message && (
-        <span className="dc-feedback" role="status">
+        <span className="dc-feedback" role={status === "error" ? "alert" : "status"}>
           {message}
         </span>
       )}

@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ExploreCuts from "../pages/ExploreCuts";
 
 const catalog = vi.hoisted(() => ({ current: {} }));
+const cart = vi.hoisted(() => ({ items: [], addToCart: null }));
 vi.mock("./useCatalog", () => ({ useCatalog: () => catalog.current }));
+vi.mock("../cart/CartContext", () => ({
+  useCart: () => ({ items: cart.items, addToCart: cart.addToCart }),
+}));
+beforeEach(() => {
+  cart.items = [];
+  cart.addToCart = vi.fn().mockResolvedValue(undefined);
+});
 afterEach(cleanup);
 
 function show(route = "/explore") {

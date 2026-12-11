@@ -21,7 +21,7 @@ it("allows retry after a missing migration without leaking database details", as
   supabase.rpc.mockResolvedValue({ error: { code: "PGRST202", message: "internal" } });
   await expect(submitOrder({})).rejects.toMatchObject({
     orderRejected: true,
-    message: "Checkout setup is not installed yet. Please try again later.",
+    message: "Checkout is turned off in this demo, so no order was placed. Your cart is saved.",
   });
 });
 

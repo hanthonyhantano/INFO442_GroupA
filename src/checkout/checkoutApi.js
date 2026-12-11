@@ -35,7 +35,7 @@ export async function submitOrder(payload) {
     ];
     const message =
       error.code === "PGRST202"
-        ? "Checkout setup is not installed yet. Please try again later."
+        ? "Checkout is turned off in this demo, so no order was placed. Your cart is saved."
         : error.code === "P0001" && validationMessages.includes(error.message)
           ? error.message
           : orderRejected
