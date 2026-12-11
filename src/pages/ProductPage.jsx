@@ -301,7 +301,7 @@ export default function ProductPage() {
         </div>
           <div className="product-panel">
             <div className="product-panel__header">
-              <h2 className="product-panel__title">Cook it</h2>
+              <h2 className="product-panel__title">Recipes</h2>
               <div className="product-pills" role="tablist" aria-label="Cooking method">
                 {Object.keys(product.cook).map((m) => (
                   <button
@@ -328,9 +328,6 @@ export default function ProductPage() {
               <span className="product-cook-footer__stats">
                 {cook.time} <span className="product-cook-footer__gap" /> {cook.temp}
               </span>
-              <Link to={`/recipes/${product.id}`} className="product-link">
-                Full recipe
-              </Link>
             </div>
           </div>
 
