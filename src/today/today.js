@@ -142,13 +142,14 @@ export function splitTasks(tasks, completedKeys) {
   }
 }
 
-// "2H", "5H", "1D" like the prototype. Empty when the task has no created time.
+// "Just now", "12m ago", "5h ago", "3d ago". Empty when the task has no created time.
 export function formatAge(createdAt, now = new Date()) {
   if (!createdAt) return ''
-  const minutes = Math.max(1, Math.floor((new Date(now) - new Date(createdAt)) / 60000))
-  if (minutes < 60) return minutes + 'M'
-  if (minutes < 60 * 24) return Math.floor(minutes / 60) + 'H'
-  return Math.floor(minutes / (60 * 24)) + 'D'
+  const minutes = Math.floor((new Date(now) - new Date(createdAt)) / 60000)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return minutes + 'm ago'
+  if (minutes < 60 * 24) return Math.floor(minutes / 60) + 'h ago'
+  return Math.floor(minutes / (60 * 24)) + 'd ago'
 }
 
 export function greeting(firstName, date = new Date()) {

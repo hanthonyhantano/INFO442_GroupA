@@ -13,7 +13,7 @@
 
 import { supabase } from "./supabase";
 
-export const FARM_ID = 1; // ⚠ the farm whose orders this page shows
+export const FARM_ID = 1; // Fallback farm
 export const STATUSES = ['new', 'confirmed', 'packed', 'delivered'];
 export const LOW_STOCK_THRESHOLD = 5;
 
@@ -149,23 +149,30 @@ function sendEmail(to, subject, body) {
 /* Loading + realtime                                                  */
 /* ------------------------------------------------------------------ */
 
+// The signed-in producer's farm (falls back to the demo farm).
+async function currentFarmId() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user?.app_metadata?.farm_id ?? FARM_ID;
+}
+
 async function fetchAll() {
+  const farmId = await currentFarmId();
   const [ordersRes, cutsRes] = await Promise.all([
     supabase
       .from('orders')
       .select(ORDER_SELECT)
-      .eq('farm_id', FARM_ID)
+      .eq('farm_id', farmId)
       .neq('status', 'rejected')
       .order('created_at', { ascending: false }),
     supabase
       .from('cut_stock')
       .select('id, name, on_hand, reserved')
-      .eq('farm_id', FARM_ID)
+      .eq('farm_id', farmId)
       .order('id'),
   ]);
   if (ordersRes.error) throw ordersRes.error;
   if (cutsRes.error) throw cutsRes.error;
-  return { orders: ordersRes.data.map(toOrder), cuts: cutsRes.data.map(toCut) };
+    return { farmId, orders: ordersRes.data.map(toOrder), cuts: cutsRes.data.map(toCut) };
 }
 
 export async function loadData({ simulateError = false } = {}) {
@@ -178,6 +185,13 @@ export async function loadData({ simulateError = false } = {}) {
     console.error(err);
     setState({ status: 'error' });
   }
+}
+
+/** Loads orders unless they're already loaded for the signed-in producer's farm. */
+export async function loadIfNeeded(options) {
+  const farmId = await currentFarmId();
+  if (state.status === 'ready' && state.farmId === farmId) return;
+  return loadData(options);
 }
 
 // Quiet refetch (no loading state) after a change.

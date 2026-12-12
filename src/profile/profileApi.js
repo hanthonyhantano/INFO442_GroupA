@@ -78,13 +78,21 @@ export async function loadProfile() {
     throw Object.assign(new Error('Your account needs a farm assignment. Ask the project administrator to link your producer account.'), {code:'NO_FARM'})
   }
   if (!id) return { demo: true, profile: fromRow(await readDemoFarm()) }
-  const response = await supabase
+    const response = await supabase
     .from('farms')
-    .select('*, delivery_zones(*), pickup_locations(*), farm_photos(*)')
+    .select('*, delivery_zones(*), pickup_locations(*)')
     .eq('id', id)
     .single()
   if (response.error) throw response.error
-  return { demo: false, profile: fromRow(response.data) }
+  const row = response.data
+  return {
+    demo: false,
+    profile: fromRow({
+      ...row,
+      // Photos live in farms.photos (same column the public Farm page reads).
+      farm_photos: (row.photos ?? []).map((image, position) => ({ image, position })),
+    }),
+  }
 }
 export async function saveProfile(p, demo) {
   if (Object.keys(validate(p)).length) throw new Error('Correct the highlighted fields.')
@@ -94,10 +102,9 @@ export async function saveProfile(p, demo) {
     expected_version: p.version,
   })
   if (error) {
+    console.error('save_farm_profile failed:', error)
     if (error.code === '40001') throw new Error('This profile changed. Reload before saving.')
-    if (error.message === 'This pickup location is used by an order')
-      throw new Error('An existing order uses this pickup location. Keep it in the profile.')
-    throw new Error('Save failed. Your changes are still here.')
+    throw new Error(error.message || 'Save failed. Your changes are still here.')
   }
   return fromRow(data)
 }

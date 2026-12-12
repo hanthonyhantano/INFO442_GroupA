@@ -8,6 +8,10 @@ import {
   useState,
 } from "react";
 import { supabase } from "../lib/supabase";
+import { storageUrl } from '../lib/farmPhotos'
+import { contentFor } from '../lib/products'
+
+
 
 import { availablePackages, loadStock } from "../lib/cutAvailability";
 
@@ -15,7 +19,7 @@ const CART_ITEM_SELECT = `
   id, quantity, created_at, pack_size_lb,
   cut:cuts (
     id, name, photo, price_per_pound, pounds_per_package,
-    is_live,
+    is_live, cow_parts(name),
     farm:farms ( id, name, town, state, delivery_enabled, delivery_minimum )
   )
 `;
@@ -27,7 +31,11 @@ function toCartItem(row, stock) {
     id: row.id, // cart_items.id – used for updates/deletes
     cutId: cut.id,
     name: cut.name,
-    image: cut.photo ?? "",
+    // Same rule as the product page: storage bucket file, uploaded image, or local meat photo.
+    image:
+      storageUrl(cut.photo, "produtcut-photos") ||
+      contentFor(cut.name, cut.cow_parts?.name).photoUrl ||
+      "",
     pricePerLb: Number(cut.price_per_pound),
     // The package size picked on the product page; falls back to the cut's
     // own weight for items added before sizes were saved.

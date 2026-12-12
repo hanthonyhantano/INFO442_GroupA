@@ -275,8 +275,9 @@ export default function FarmPage() {
   const nextDelivery = farm.delivery.nextDate;
   const deliveryMeta = [
     nextDelivery && `Next delivery ${formatDeliveryDate(nextDelivery)}`,
-    farm.delivery.fee,
-    farm.delivery.minimum && `${farm.delivery.minimum} minimum`,
+    farm.delivery.fee &&
+      (farm.delivery.fee === "$0" ? "Free delivery" : `${farm.delivery.fee} delivery fee`),
+    farm.delivery.minimum && `${farm.delivery.minimum} minimum order`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -402,7 +403,20 @@ export default function FarmPage() {
                 <div className="farm-delivery__meta">{noDeliveryText}</div>
               </div>
             )}
-
+            
+              {!hasPickups && deliversAnywhere && (
+              <div className="farm-card">
+                <div className="farm-card__title">Delivery only</div>
+                <div className="farm-delivery__meta">
+                  {!zip
+                    ? `${farm.name} doesn't offer pickup. Set your ZIP to see if it delivers to you.`
+                    : deliversToZip
+                    ? `${farm.name} doesn't offer pickup. Orders are delivered to ${zip}.`
+                    : `${farm.name} doesn't offer pickup and doesn't deliver to ${zip} yet.`}
+                </div>
+              </div>
+            )}
+            
             {hasPickups && (
               <div className="farm-card">
                 <div className="farm-card__title">Pickup</div>

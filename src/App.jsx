@@ -1,3 +1,4 @@
+import { useNavigation } from './navigation/useNavigation'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import ShopperLayout from './components/ShopperLayout'
 import ProducerLayout from './components/ProducerLayout'
@@ -22,11 +23,20 @@ import Import from './pages/producer/Import'
 import FarmProfile from './pages/producer/FarmProfile'
 import { CartProvider, useCart } from "./cart/CartContext";
 import RequireProducer from './components/RequireProducer'
+import AccountProfile from './pages/producer/AccountProfile'
 import './App.css'
 
 function ShopperCartLayout() {
   const { loading, error, packageCount } = useCart()
   return <ShopperLayout livePackageCount={loading || error ? null : packageCount} />
+}
+
+// Batches for the signed-in producer's farm only.
+function ProducerBatches() {
+  const { session } = useNavigation()
+  const farmId = session?.user?.app_metadata?.farm_id
+  if (!farmId) return <p role="alert">Your account isn't linked to a farm yet.</p>
+  return <Batches farmId={farmId} />
 }
 
 export default function App() {
@@ -57,9 +67,10 @@ export default function App() {
         <Route path="today" element={<Today />} />
         <Route path="orders" element={<Orders />} />
         <Route path="inventory" element={<Inventory />} />
-        <Route path="batches" element={<Batches farmId={1} />} />
+        <Route path="batches" element={<ProducerBatches />} />
         <Route path="import" element={<Import />} />
         <Route path="profile" element={<FarmProfile />} />
+        <Route path="account" element={<AccountProfile />} />
       </Route>
     </Routes>
   )

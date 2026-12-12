@@ -289,3 +289,23 @@
     opacity: 1;
   }
 }
+
+.fp-logo-row { display: flex; align-items: center; gap: 16px; margin: 16px 0; }
+.fp-logo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.fp-logo-row small { display: block; margin: 4px 0 8px; color: #6b6b6b; }
+.fp-logo { position: relative; flex: none; width: 88px; height: 88px; overflow: hidden; border-radius: 8px; cursor: pointer; }
+.fp-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fp-logo input,
+.fp-pickup-photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+.fp-pickup-photo { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.fp-pickup-photo img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
+.fp-pickup-photo .fp-upload { position: relative; cursor: pointer; }
+.fp-pickup { object-fit: cover; }
+
+.fp-account { max-width: 760px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fp-avatar { border-radius: 50%; }
+.fp-avatar-initial {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  font-size: 32px; font-weight: 600; color: #525252; background: #d4d4d2;
+}

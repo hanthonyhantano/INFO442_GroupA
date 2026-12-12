@@ -1,4 +1,5 @@
 import { cuts } from "../discovery/cuts";
+import { CUTS } from "./cuts";
 
 // Written content for products that isn't in Supabase yet (blurbs, cook steps,
 // cow region, delivery placeholders). Price, stock, farm, name and photo now
@@ -24,9 +25,12 @@ const imageBySlug = Object.fromEntries(
 export const slug = (name) => (name ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const COOK = {
+  Grill: { time: "15 MIN", temp: "HIGH HEAT", steps: ["Pat dry and season generously.", "Grill over high heat, 3–5 minutes per side.", "Cook to 135°F for medium-rare or 145°F for medium.", "Rest 5 minutes, then slice against the grain."] },
+  "Pan-sear": { time: "12 MIN", temp: "HIGH HEAT", steps: ["Pat dry and season with salt and pepper.", "Heat a heavy pan with a little oil until it shimmers.", "Sear 3–4 minutes per side to your preferred doneness.", "Rest 5 minutes before slicing."] },
   Braise: { time: "3 HR", temp: "300°F", steps: ["Salt and sear the meat.", "Add onions, stock, and herbs.", "Cover and braise until tender.", "Rest, then serve."] },
   Roast: { time: "2 HR", temp: "325°F", steps: ["Season and bring to room temperature.", "Roast on a rack.", "Cook to your target temperature.", "Rest before slicing."] },
   Smoke: { time: "6 HR", temp: "250°F", steps: ["Rub and rest overnight.", "Smoke until the bark sets.", "Wrap and continue until tender.", "Rest wrapped for an hour."] },
+  Stew: { time: "2.5 HR", temp: "SIMMER", steps: ["Cut into chunks and brown in batches.", "Add vegetables, stock, and seasoning.", "Simmer covered until the meat is tender.", "Season to taste and serve."] },
 };
 
 const base = {
@@ -123,7 +127,11 @@ export function contentFor(cutName, category) {
   const p = bySlug[key];
   return {
     ...base,
-    cut: null,
+    // New cuts (imported or added in Inventory) use their Supabase category,
+    // e.g. "Chuck" -> "chuck". Named products below can still override it.
+    cut: category ? slug(category) : null,
+    cowCaption: CUTS[category ? slug(category) : '']?.description ?? base.cowCaption,
+    categoryMethods: CUTS[category ? slug(category) : '']?.tags ?? [],
     defaultSize: base.packSizes[1],
     ...EXTRA[key],
     underrated: underratedByCut[key] ?? cuts[category]?.[0] ?? null,

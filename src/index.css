@@ -37,7 +37,7 @@ a { color: inherit; }
 .zip-actions button, .mobile-toggle, .producer-mobile-bar button { padding: 8px 12px; border: 1px solid #d5e0ee; border-radius: 6px; background: #f8f5ed; color: #12376a; }
 .mobile-toggle, .producer-mobile-bar { display: none; }
 .producer-layout { display: flex; min-height: 100svh; font-family: 'IBM Plex Sans', sans-serif; }
-.producer-sidebar { width: 256px; flex-shrink: 0; background: #fafaf9; border-right: 1px solid #e0e0de; padding: 20px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
+.producer-sidebar { width: 256px; flex-shrink: 0; background: #fafaf9; border-right: 1px solid #e0e0de; padding: 20px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; position: sticky; top: 0; height: 100svh; overflow-y: auto; }
 .producer-sidebar nav > a, .today-link a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin-bottom: 3px; border-radius: 6px; color: #525252; font-size: 13px; text-decoration: none; min-height: 35px; }
 .producer-sidebar nav a:hover, .producer-sidebar nav a.active { background: #ebebe9; color: #1a1a1a; }
 .producer-sidebar nav a.active { font-weight: 500; }
@@ -47,6 +47,8 @@ a { color: inherit; }
 .producer-sidebar .identity strong { font-size: 13px; font-weight: 500; color: #1a1a1a; }
 .producer-sidebar .identity small { font-size: 11px; color: #737373; }
 .farm-avatar, .account-avatar { width: 32px; height: 32px; flex-shrink: 0; background: #d4d4d2; border-radius: 6px; }
+.farm-avatar { overflow: hidden; }
+.farm-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .today-link { margin-top: 16px; }
 .producer-icon { width: 16px; height: 16px; flex-shrink: 0; background: #d4d4d2; border-radius: 3px; }
 .nav-group { font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; color: #737373; letter-spacing: .22px; margin: 28px 10px 12px; }
@@ -83,3 +85,27 @@ a { color: inherit; }
   .producer-sidebar.is-open { display: flex; }
   .producer-header { padding: 20px 16px; min-height: 65px; }
 }
+
+/* Keep the producer sidebar on screen so Account is always visible */
+@media (min-width: 761px) {
+  .producer-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .producer-account {
+    margin-top: auto;
+  }
+}
+
+.account-avatar { overflow: hidden; }
+.account-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.account-panel-link {
+  display: block; margin-bottom: 6px; padding: 8px; border-radius: 4px;
+  background: #f0f0ee; color: #1a1a1a; text-decoration: none;
+}
+.account-panel-link:hover { background: #e6e6e4; }

@@ -4,6 +4,9 @@
 
 export const LOW_STOCK_LIMIT = 3
 
+// Cooking methods a producer can tag a cut with (same names as the product page's recipes).
+export const COOKING_METHODS = ['Grill', 'Pan-sear', 'Braise', 'Roast', 'Smoke', 'Stew']
+
 export const PARTS = ['Cheek', 'Chuck', 'Rib', 'Loin', 'Sirloin', 'Brisket', 'Plate', 'Flank', 'Round', 'Shank', 'Tail']
 
 // Parts that share one heading in the cut list. Any part not listed is its own group.
@@ -125,7 +128,12 @@ const EDITABLE = ['description', 'onHand', 'pricePerPound', 'poundsPerPackage', 
 
 // True when the draft differs from the saved cut (drives the "Discard your changes?" prompt).
 export function isDirty(saved, draft) {
-  return EDITABLE.some(key => String(saved[key] ?? '') !== String(draft[key] ?? ''))
+  return (
+    EDITABLE.some(key => String(saved[key] ?? '') !== String(draft[key] ?? '')) ||
+    // The draft holds the stored photo value, so compare it with photoPath, not the display URL.
+    String(saved.photoPath ?? '') !== String(draft.photo ?? '') ||
+    JSON.stringify(saved.cookingTags ?? []) !== JSON.stringify(draft.cookingTags ?? [])
+  )
 }
 // Packages still available per part (on hand minus held), for the "Inventory across the animal" bars.
 export function availableByPart(cuts) {

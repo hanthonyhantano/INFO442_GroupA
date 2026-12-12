@@ -83,15 +83,22 @@ async function syncTasks(farmId, computed, stored, batchIdByCode) {
   return result
 }
 
-async function load() {
-  const { data: farm, error: farmError } = await supabase
-    .from('farms')
-    .select('id')
-    .eq('slug', DEMO_FARM_SLUG)
-    .maybeSingle()
-  if (farmError) throw farmError
-  if (!farm) return { tasks: [], orders: [], cuts: [], batches: [] }
+// The signed-in producer's farm; falls back to the demo farm when no producer is signed in.
+async function currentFarm() {
+  const { data: sessionData } = await supabase.auth.getSession()
+  const assigned = sessionData.session?.user?.app_metadata?.farm_id
+  const query = supabase.from('farms').select('id')
+  const { data, error } = await (assigned
+    ? query.eq('id', assigned)
+    : query.eq('slug', DEMO_FARM_SLUG)
+  ).maybeSingle()
+  if (error) throw error
+  return data
+}
 
+async function load() {
+  const farm = await currentFarm()
+  if (!farm) return { tasks: [], orders: [], cuts: [], batches: [] }
   const [cutsResult, stockResult, ordersResult, batchesResult, tasksResult] = await Promise.all([
     supabase.from('cuts').select('id, name, is_live, batches(batch_code)').eq('farm_id', farm.id),
     // The same stock numbers the Orders page uses: on hand, and reserved by new, confirmed and packed orders.

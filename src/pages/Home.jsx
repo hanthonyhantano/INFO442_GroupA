@@ -7,6 +7,8 @@ import artwork from "../assets/discovery/home-art.png";
 import "./home.css";
 import { useCatalog } from "../discovery/useCatalog";
 import { Principles, CatalogState, CutCard } from "../discovery/Content";
+import { storageUrl, fallbackFarmCover } from "../lib/farmPhotos";
+
 export default function Home() {
   const catalog = useCatalog();
   const [part, setPart] = useState("Chuck");
@@ -87,7 +89,14 @@ export default function Home() {
                 to={"/farms/" + f.id}
               >
                 <div className="home-farm-photo">
-                  {f.photo_url && <img src={f.photo_url} alt="" />}
+                  <img
+                    src={
+                      storageUrl(f.photo_url) ||
+                      storageUrl(f.cover_photo) ||
+                      fallbackFarmCover()
+                    }
+                    alt=""
+                  />
                 </div>
                 <small>{f.town}</small>
                 <h3>{f.name}</h3>
