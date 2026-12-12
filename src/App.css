@@ -1129,7 +1129,7 @@ main {
 }
  
 .product-tag {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   padding: 5px 8px;
   border-radius: var(--radius-pill);
@@ -1156,7 +1156,7 @@ main {
 .product-summary__blurb {
   margin-top: 12px;
   max-width: 62ch;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--ink-soft);
 }
@@ -1172,7 +1172,7 @@ main {
  
 .product-why__label {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1182,7 +1182,7 @@ main {
 .product-why__text {
   margin-top: 8px;
   max-width: 62ch;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.55;
   color: #333;
 }
@@ -1203,13 +1203,13 @@ main {
 }
  
 .product-farm__name {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
 }
  
 .product-farm__meta {
   margin-top: 2px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
  
@@ -1239,13 +1239,13 @@ main {
 }
  
 .product-panel__title {
-  font-size: 12px;
+  font-size: 18px;
   font-weight: 600;
 }
  
 .product-panel__caption {
   margin-top: 10px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
  
@@ -1268,8 +1268,8 @@ main {
 }
  
 .product-pill {
-  padding: 3px 9px;
-  font-size: 10px;
+  padding: 4px 11px;
+  font-size: 12px;
   font-weight: 500;
   color: #444;
   background: #d9d9d6;
@@ -1292,9 +1292,9 @@ main {
  
 .product-steps li {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 22px minmax(0, 1fr);
   align-items: start;
-  font-size: 10px;
+  font-size: 16px;
   line-height: 1.4;
   color: #333;
   counter-increment: step;
@@ -1311,7 +1311,7 @@ main {
   gap: 16px;
   margin-top: auto;
   padding-top: 12px;
-  font-size: 10px;
+  font-size: 13px;
 }
  
 .product-cook-footer__stats {
@@ -1355,7 +1355,7 @@ main {
 }
  
 .product-related__name {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 500;
 }
  
@@ -1364,13 +1364,13 @@ main {
 }
  
 .product-related__meta {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
  
 .product-related__add {
   padding: 5px 11px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1417,13 +1417,13 @@ main {
 }
  
 .product-bar__name {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
 }
  
 .product-bar__meta {
   margin-top: 3px;
-  font-size: 10px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.8);
 }
  
@@ -1446,7 +1446,7 @@ main {
  
 .product-size {
   padding: 5px 9px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ink);
   background: var(--surface);
@@ -1471,7 +1471,7 @@ main {
   width: 28px;
   background: var(--surface);
   border: 0;
-  font-size: 13px;
+  font-size: 15px;
 }
  
 .product-qty button:disabled {
@@ -1484,14 +1484,14 @@ main {
   align-items: center;
   justify-content: center;
   min-width: 36px;
-  font-size: 11px;
+  font-size: 13px;
   border-left: 1px solid var(--line);
   border-right: 1px solid var(--line);
 }
  
 .product-cta {
   padding: 9px 22px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink);
   background: var(--blue-100);
@@ -1516,7 +1516,7 @@ main {
  
 .product-notice__text {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--ink-soft);
 }
  
@@ -1524,7 +1524,7 @@ main {
   display: inline-block;
   margin-top: 16px;
   padding: 8px 14px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--blue-700);
   border: 1px solid var(--blue-700);
