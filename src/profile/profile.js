@@ -64,6 +64,7 @@ export function fromRow(row) {
     story: row.story ?? row.short_description ?? '',
     practices: row.practices ?? [],
     cover_photo: row.cover_photo ?? '',
+    logo: row.logo ?? '',
     photos: [...(row.farm_photos ?? [])].sort((a, b) => a.position - b.position).map((p) => p.image),
     delivery_enabled: !!row.delivery_enabled,
     pickup_enabled: !!row.pickup_enabled,
@@ -84,6 +85,7 @@ export function fromRow(row) {
       days: normalizeDays(p.days),
       address: p.address ?? '',
       times: p.times ?? '',
+      photo: p.photo ?? '',
     })),
   }
 }
@@ -97,6 +99,7 @@ export function toRow(p) {
     story: p.story.trim(),
     practices: p.practices,
     cover_photo: p.cover_photo || null,
+    logo: p.logo || null,
     farm_photos: p.photos.map((image, position) => ({ image, position })),
     pickup_enabled: p.pickup_enabled,
     delivery_enabled: p.delivery_enabled,
@@ -111,16 +114,17 @@ export function toRow(p) {
       delivery_days,
       zip_codes: [...new Set(splitList(zips))],
     })),
-    pickup_locations: p.pickups.map(({ id, name, address, days, times }) => ({
+    pickup_locations: p.pickups.map(({ id, name, address, days, times, photo }) => ({
       id,
       name: name.trim(),
       address: address.trim(),
       days,
       times: times.trim(),
+      photo: photo || null,
     })),
   }
 }
-export async function readPhoto(file) {
+export async function readPhoto(file, maxSize = 1200) {
   if (!['image/jpeg', 'image/png'].includes(file.type)) throw new Error('Choose a JPG or PNG photo.')
   if (file.size > 5 * 1024 * 1024) throw new Error('Choose a photo of 5 MB or less.')
   const header = new Uint8Array(await file.slice(0, 8).arrayBuffer())
@@ -132,7 +136,7 @@ export async function readPhoto(file) {
     const img = new Image()
     img.src = url
     await img.decode()
-    const scale = Math.min(1, 1200 / Math.max(img.width, img.height))
+    const scale = Math.min(1, maxSize / Math.max(img.width, img.height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(img.width * scale))
     canvas.height = Math.max(1, Math.round(img.height * scale))

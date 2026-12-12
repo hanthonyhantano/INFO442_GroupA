@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { days } from './profile'
+import { days, readPhoto } from './profile'
 import pickupImage from './assets/pickup.png'
 
 export default function Fulfillment({ profile, field, set, errors }) {
@@ -10,11 +10,23 @@ export default function Fulfillment({ profile, field, set, errors }) {
   const enabled = delivery ? 'delivery_enabled' : 'pickup_enabled'
   const rows = profile[field]
   const [editing, setEditing] = useState(null)
+  const [photoError, setPhotoError] = useState('')
   function change(i, patch) {
     set(
       field,
       rows.map((row, index) => (index === i ? { ...row, ...patch } : row)),
     )
+  }
+  async function uploadPhoto(e, i) {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    setPhotoError('')
+    try {
+      change(i, { photo: await readPhoto(file) })
+    } catch (err) {
+      setPhotoError(err.message || 'Could not read this photo.')
+    }
   }
   function add() {
     const key = crypto.randomUUID()
@@ -22,7 +34,7 @@ export default function Fulfillment({ profile, field, set, errors }) {
       ...rows,
       delivery
         ? { key, name: '', delivery_days: [], zips: '', fee: 0 }
-        : { key, name: '', days: [], address: '', times: '' },
+        : { key, name: '', days: [], address: '', times: '', photo: '' },
     ])
     setEditing(key)
   }
@@ -53,7 +65,7 @@ export default function Fulfillment({ profile, field, set, errors }) {
             return (
               <div className="fp-row" key={key}>
                 <div className="fp-between">
-                  {!delivery && <img className="fp-pickup" alt="" src={pickupImage} />}
+                  {!delivery && <img className="fp-pickup" alt="" src={row.photo || pickupImage} />}
                   <div className="fp-summary">
                     <strong>{row.name || 'New ' + kind}</strong>
                     <small>
@@ -117,6 +129,26 @@ export default function Fulfillment({ profile, field, set, errors }) {
                         />
                       </label>
                     ))}
+                    {!delivery && (
+                      <div className="fp-pickup-photo">
+                        <img alt="" src={row.photo || pickupImage} />
+                        <label className="fp-upload">
+                          {row.photo ? 'Change photo' : '+ Add photo'}
+                          <input
+                            aria-label={'Upload photo for ' + (row.name || kind)}
+                            type="file"
+                            accept="image/jpeg,image/png"
+                            onChange={(e) => uploadPhoto(e, i)}
+                          />
+                        </label>
+                        {row.photo && (
+                          <button type="button" onClick={() => change(i, { photo: '' })}>
+                            Remove photo
+                          </button>
+                        )}
+                        {photoError && <small className="fp-error">{photoError}</small>}
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={() => {

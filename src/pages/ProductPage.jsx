@@ -48,7 +48,7 @@ function toProduct(row, stock) {
     ...content,
     id: row.id,
     name: row.name,
-    blurb: row.description || content.blurb,
+    blurb: row.description?.trim() || "Farmer has not added a description.",
     tags: row.cooking_tags?.length ? row.cooking_tags : content.tags,
     // Local assets/meat image first (these worked before), then Supabase if it's a real URL
     photoUrl: storageUrl(row.photo, "produtcut-photos") || content.photoUrl,
@@ -168,7 +168,13 @@ export default function ProductPage() {
     .reduce((sum, i) => sum + (i.quantity ?? 0), 0);
   const canAdd = Math.max(product.inStock - inCart, 0);
 
-  const cook = product.cook[method];
+  // Methods come from the cut's own tags (e.g. "Grill"), then its category, then the defaults.
+  const fromTags = product.tags.filter((t) => product.cook[t]);
+  const fromCategory = (product.categoryMethods ?? []).filter((t) => product.cook[t]);
+  const cookMethods = fromTags.length ? fromTags : fromCategory.length ? fromCategory : ["Braise", "Roast", "Smoke"];
+  const activeMethod = cookMethods.includes(method) ? method : cookMethods[0];
+  const cook = product.cook[activeMethod];
+
   const total = product.pricePerLb * size * qty;
   const delivers = Boolean(zip) && product.deliveryZips.includes(zip);
   const deliveryText = delivers
@@ -303,13 +309,13 @@ export default function ProductPage() {
             <div className="product-panel__header">
               <h2 className="product-panel__title">Recipes</h2>
               <div className="product-pills" role="tablist" aria-label="Cooking method">
-                {Object.keys(product.cook).map((m) => (
+                {cookMethods.map((m) => (
                   <button
                     key={m}
                     type="button"
                     role="tab"
-                    aria-selected={method === m}
-                    className={`product-pill ${method === m ? "is-active" : ""}`}
+                    aria-selected={activeMethod === m}
+                    className={`product-pill ${activeMethod === m ? "is-active" : ""}`}
                     onClick={() => setMethod(m)}
                   >
                     {m}

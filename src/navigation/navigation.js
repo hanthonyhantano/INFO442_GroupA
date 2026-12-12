@@ -23,6 +23,8 @@ export function saveZip(storage, value) {
 export function visibleCount(value) {
   return Number.isInteger(value) && value > 0 ? value : null
 }
+
 export function producerTitle(pathname) {
+  if (pathname === '/producer/account') return 'Account'
   return producerLinks.find(([path]) => pathname === path)?.[1] ?? 'Farm Profile'
 }

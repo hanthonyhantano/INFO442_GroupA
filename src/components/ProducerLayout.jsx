@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useNavigation } from '../navigation/useNavigation'
 import { producerLinks, producerTitle, visibleCount } from '../navigation/navigation'
+import { loadProfile } from '../profile/profileApi'
+import { loadAccount } from '../account/accountApi'
+import { useProducerCounts } from '../navigation/useProducerCounts'
+import { storageUrl } from '../lib/farmPhotos'
 
 export default function ProducerLayout() {
   const { pathname } = useLocation()
@@ -16,6 +20,32 @@ export default function ProducerLayout() {
   const logoutButton = useRef(null)
   const mobileButton = useRef(null)
   const [previousPath, setPreviousPath] = useState(pathname)
+  const [farmLogo, setFarmLogo] = useState('')
+  // Live badge numbers; falls back to whatever the navigation context provides.
+  const live = useProducerCounts(Boolean(session), pathname)
+  const [accountInfo, setAccountInfo] = useState(null)
+  // Account name + picture for the sidebar; refreshes when Account saves.
+  useEffect(() => {
+    if (!session) return
+    let current = true
+    loadAccount()
+      .then((result) => { if (current) setAccountInfo(result) })
+      .catch(() => {})
+    function saved(event) { setAccountInfo(event.detail) }
+    window.addEventListener('account-profile-saved', saved)
+    return () => { current = false; window.removeEventListener('account-profile-saved', saved) }
+  }, [session])
+  // Farm logo for the sidebar card; refreshes when Farm Profile saves.
+  useEffect(() => {
+    if (!session) return
+    let current = true
+    loadProfile()
+      .then((result) => { if (current) setFarmLogo(result.profile.logo || '') })
+      .catch(() => {})
+    function saved(event) { setFarmLogo(event.detail?.logo || '') }
+    window.addEventListener('farm-profile-saved', saved)
+    return () => { current = false; window.removeEventListener('farm-profile-saved', saved) }
+  }, [session])
   if (previousPath !== pathname) {
     setPreviousPath(pathname)
     setMenuPath(null)
@@ -58,27 +88,29 @@ export default function ProducerLayout() {
     <aside id="producer-sidebar" className={menuOpen ? 'producer-sidebar is-open' : 'producer-sidebar'}>
       <nav aria-label="Producer">
         <NavLink to="/producer/profile" className="farm-card" onClick={closeMenus}>
-          <span className="farm-avatar" aria-hidden="true" /><span className="identity"><strong>{producer?.farmName || 'Farm Profile'}</strong>{' '}
+          <span className="farm-avatar" aria-hidden="true">{farmLogo && <img src={storageUrl(farmLogo)} alt="" />}</span><span className="identity"><strong>{producer?.farmName || 'Farm Profile'}</strong>{' '}
             {producer?.farmLocation && <small>{producer.farmLocation}</small>}</span><span aria-hidden="true">▾</span>
         </NavLink>
-        <div className="today-link">{item(0, counts.tasks)}</div>
-        <p className="nav-group">Sell</p>{item(1, counts.orders)}
-        <p className="nav-group">Stock</p>{item(2, counts.lowStock, true)}{item(3)}{item(4)}
+        <div className="today-link">{item(0, live.tasks ?? counts?.tasks)}</div>
+        <p className="nav-group">Sell</p>{item(1, live.orders ?? counts?.orders)}
+        <p className="nav-group">Stock</p>{item(2, live.lowStock ?? counts?.lowStock, true)}{item(3)}{item(4)}
       </nav>
       <div className="producer-account" ref={account}>
         {accountOpen && <div className="account-panel" aria-label="Account options">
+          <NavLink to="/producer/account" className="account-panel-link" onClick={closeMenus}>Edit profile</NavLink>
           <button ref={logoutButton} onClick={signOut} disabled={!onSignOut || signingOut}>{signingOut ? 'Logging out…' : 'Log out'}</button>
           {!onSignOut && <p>Sign-in integration is not available yet.</p>}
           {error && <p role="alert">{error}</p>}
         </div>}
         <button className="account-trigger" ref={accountButton} aria-expanded={accountOpen} onClick={() => setAccountPath(accountOpen ? null : pathname)}>
-          <span className="account-avatar" aria-hidden="true" /><span className="identity"><strong>{producer?.name || 'Account'}</strong>{' '}
+          <span className="account-avatar" aria-hidden="true">{accountInfo?.avatar && <img src={accountInfo.avatar} alt="" />}</span><span className="identity"><strong>{accountInfo?.name || producer?.name || 'Account'}</strong>{' '}
             {producer?.role && <small>{producer.role}</small>}</span>
         </button>
       </div>
     </aside>
     <div className="producer-content"><header className="producer-header"><h1>{producerTitle(pathname)}</h1>
       {pathname === '/producer/profile' && <div id="farm-profile-actions" />}
+      {pathname === '/producer/account' && <div id="account-profile-actions" />}
       {producer?.farmName && <span>{producer.farmName}</span>}</header>
       <main className="navigation-main" id="main-content" tabIndex={-1}><Outlet /></main>
     </div>

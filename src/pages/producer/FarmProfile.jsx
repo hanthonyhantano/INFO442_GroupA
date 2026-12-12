@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { loadProfile, saveProfile } from '../../profile/profileApi'
 import { readPhoto, validate, splitList } from '../../profile/profile'
 import Fulfillment from '../../profile/Fulfillment'
+import { storageUrl } from '../../lib/farmPhotos'
 import cover from '../../profile/assets/cover.png'
 import gallery from '../../profile/assets/gallery.png'
 import '../../profile/profile.css'
@@ -106,6 +107,8 @@ export default function FarmProfile() {
       setTried(false)
       setConfirm(false)
       setStatus('Farm profile saved.')
+      // Lets the producer sidebar show the new logo without a reload.
+      window.dispatchEvent(new CustomEvent('farm-profile-saved', { detail: { logo: next.logo } }))
     } catch (err) {
       setError(err.message || 'Save failed. Your changes are still here.')
     } finally {
@@ -113,7 +116,8 @@ export default function FarmProfile() {
       setBusy(false)
     }
   }
-  async function upload(e, isCover) {
+  // key: 'cover_photo', 'logo', or 'photos' (gallery)
+  async function upload(e, key) {
     const file = e.target.files[0]
     e.target.value = ''
     if (!file || lock.current) return
@@ -121,7 +125,7 @@ export default function FarmProfile() {
     setBusy(true)
     try {
       const image = await readPhoto(file)
-      if (isCover) set('cover_photo', image)
+      if (key !== 'photos') set(key, image)
       else if (draft.photos.length < 4) set('photos', [...draft.photos, image])
     } catch (err) {
       setError(err.message || 'Could not read this photo.')
@@ -180,9 +184,35 @@ export default function FarmProfile() {
                 aria-label="Upload cover photo"
                 type="file"
                 accept="image/jpeg,image/png"
-                onChange={(e) => upload(e, true)}
+                onChange={(e) => upload(e, 'cover_photo')}
               />
             </label>
+            <div className="fp-logo-row">
+              <label className="fp-upload fp-logo">
+                <img src={storageUrl(draft.logo) || gallery} alt="Farm logo" />
+                <input
+                  id="fp-logo-input"
+                  aria-label="Upload farm logo"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  onChange={(e) => upload(e, 'logo')}
+                />
+              </label>
+              <div>
+                <div className="fp-label">Farm logo</div>
+                <small>Shown in your sidebar and on your public farm page.</small>
+                <div className="fp-logo-buttons">
+                  <button type="button" onClick={() => document.getElementById('fp-logo-input')?.click()}>
+                    {draft.logo ? 'Change logo' : 'Upload logo'}
+                  </button>
+                  {draft.logo && (
+                    <button type="button" onClick={() => set('logo', '')}>
+                      Remove logo
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
             <div className="fp-pair">
               {input('name', 'Farm name')}
               {input('location', 'Location')}
@@ -272,7 +302,7 @@ export default function FarmProfile() {
                     aria-label="Upload farm photo"
                     type="file"
                     accept="image/jpeg,image/png"
-                    onChange={(e) => upload(e, false)}
+                    onChange={(e) => upload(e, 'photos')}
                   />
                 </label>
               )}

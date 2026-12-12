@@ -36,3 +36,15 @@
 .today-progress { height: 8px; border-radius: 4px; background: #eee; margin: 10px 0 6px; overflow: hidden; }
 .today-progress span { display: block; height: 100%; background: #1c1c1c; }
 .today-days { color: #777; }
+
+.today-card dt small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #737373;
+}
+.today-card dl > div {
+  align-items: flex-start;
+}

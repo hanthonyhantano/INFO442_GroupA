@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   GoogleMap,
-  Marker,
-  Circle,
+  MarkerF,
+  CircleF,
   useJsApiLoader,
 } from "@react-google-maps/api";
 import { useNavigation } from "../navigation/useNavigation";
@@ -322,7 +322,7 @@ export default function Farms() {
               onClick={() => setSelectedId(null)}
             >
               {circleFarm && hasCoords(circleFarm) && circleFarm.deliveryRadiusMiles != null && (
-                <Circle
+                <CircleF
                   key={circleFarm.id}
                   center={{ lat: Number(circleFarm.lat), lng: Number(circleFarm.lng) }}
                   radius={circleFarm.deliveryRadiusMiles * METERS_PER_MILE}
@@ -340,7 +340,7 @@ export default function Farms() {
                 const hovered = farm.id === hoveredId;
                 const selected = farm.id === selectedId;
                 return (
-                  <Marker
+                  <MarkerF
                     key={farm.id}
                     position={{ lat: Number(farm.lat), lng: Number(farm.lng) }}
                     title={farm.name}

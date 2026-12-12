@@ -70,3 +70,45 @@
 .inv-toolbar .inv-button { background: #fff; font: inherit; cursor: pointer; }
 .inv-button.primary { background: #1c1c1c; border-color: #1c1c1c; color: #fff; }
 .inv-panel .inv-text, .inv-panel select { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccc; border-radius: 8px; font: inherit; background: #fff; }
+
+/* Photo buttons in the Selected panel – same look as Farm Profile's logo buttons */
+.inv-panel .inv-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 8px;
+}
+.inv-panel .inv-photo-actions button {
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.2;
+  color: #1a1a1a;
+  background: #fff;
+  border: 1px solid #e0e0de;
+  border-radius: 6px;
+  cursor: pointer;
+  appearance: none;
+}
+.inv-panel .inv-photo-actions button:hover {
+  border-color: #1a1a1a;
+}
+
+button.inv-panel-photo { display: block; width: 100%; padding: 0; border: 0; overflow: hidden; cursor: pointer; }
+.inv-panel-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.inv-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.inv-photo-actions button {
+  padding: 6px 12px; font-size: 13px; color: #1a1a1a;
+  background: #fff; border: 1px solid #d4d4d2; border-radius: 6px;
+}
+.inv-photo-actions button:hover { border-color: #1a1a1a; }
+
+/* Cooking method tags in the Selected panel */
+.inv-cook-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.inv-cook-tag {
+  padding: 6px 12px; font: inherit; font-size: 13px; color: #444;
+  background: #f0f0ee; border: 1px solid transparent; border-radius: 999px; cursor: pointer;
+}
+.inv-cook-tag:hover { border-color: #1d4aa8; }
+.inv-cook-tag.is-on { color: #fff; background: #1d4aa8; }
+.inv-hint { display: block; margin-bottom: 12px; font-size: 12px; color: #737373; }

@@ -5,7 +5,7 @@ import { storageUrl } from '../lib/farmPhotos.js'
 export const DEMO_FARM_SLUG = 'lorem-ranch'
 
 const CUT_COLUMNS =
-  'id, batch_id, cow_part_id, name, description, photo, price_per_pound, pounds_per_package, packages_on_hand, is_live, is_featured, batches(batch_code), cow_parts(name)'
+  'id, batch_id, cow_part_id, name, description, photo, cooking_tags, price_per_pound, pounds_per_package, packages_on_hand, is_live, is_featured, batches(batch_code), cow_parts(name)'
 
 // Database columns are snake_case; the page uses camelCase.
 function toCut(row, held) {
@@ -14,6 +14,10 @@ function toCut(row, held) {
     name: row.name,
     description: row.description ?? '',
     photo: storageUrl(row.photo, 'produtcut-photos'),
+    // The stored value (bucket filename or uploaded image), kept so saving never
+    // overwrites it with the display URL above.
+    photoPath: row.photo ?? '',
+    cookingTags: row.cooking_tags ?? [],
     part: row.cow_parts?.name ?? '',
     partId: row.cow_part_id ?? null,
     batchId: row.batch_id ?? null,
@@ -60,6 +64,8 @@ export async function saveCut(id, values) {
     .from('cuts')
     .update({
       description: values.description,
+      photo: values.photo || null,
+      cooking_tags: values.cookingTags ?? [],
       price_per_pound: Number(values.pricePerPound),
       pounds_per_package: Number(values.poundsPerPackage),
       packages_on_hand: Number(values.onHand),
@@ -80,6 +86,8 @@ export async function createCut(farmId, values) {
       cow_part_id: Number(values.partId),
       name: values.name.trim(),
       description: values.description,
+      photo: values.photo || null,
+      cooking_tags: values.cookingTags ?? [],
       price_per_pound: Number(values.pricePerPound),
       pounds_per_package: Number(values.poundsPerPackage),
       packages_on_hand: Number(values.onHand),

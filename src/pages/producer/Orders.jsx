@@ -74,9 +74,9 @@ export default function Orders() {
   );
 
   useEffect(() => {
-    if (store.getState().status !== 'ready') store.loadData({ simulateError });
+    store.loadIfNeeded({ simulateError });
   }, [simulateError]);
-
+  
   /* Toasts */
   const toastTimer = useRef(null);
   function flash(message) {

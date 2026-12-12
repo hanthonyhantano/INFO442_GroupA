@@ -7,12 +7,13 @@ import {
 } from './inventory'
 import EditPanel from './EditPanel'
 import CowDiagram from '../discovery/CowDiagram'
+import placeholderPhoto from '../profile/assets/gallery.png'
 import './inventory.css'
 
 const NEW = 'new'
 const BLANK_DRAFT = {
   name: '', partId: '', batchId: '', description: '', onHand: '',
-  pricePerPound: '', poundsPerPackage: '', isLive: false, isFeatured: false,
+  pricePerPound: '', poundsPerPackage: '', isLive: false, isFeatured: false, photo: '', cookingTags: [],
 }
 
 function toDraft(cut) {
@@ -23,6 +24,8 @@ function toDraft(cut) {
     poundsPerPackage: String(cut.poundsPerPackage),
     isLive: cut.isLive,
     isFeatured: cut.isFeatured,
+    photo: cut.photoPath ?? '',
+    cookingTags: [...(cut.cookingTags ?? [])],
   }
 }
 
@@ -34,13 +37,11 @@ function CutRow({ cut, selected, onSelect }) {
     <li>
       <button type="button" className={selected ? 'inv-row is-selected' : 'inv-row'} aria-pressed={selected} onClick={() => onSelect(cut.id)}>
         <span className="inv-photo" aria-hidden="true">
-          {photoUrl && (
-            <img
-              src={photoUrl}
-              alt=""
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: 'inherit' }}
-            />
-          )}
+          <img
+            src={photoUrl || placeholderPhoto}
+            alt=""
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: 'inherit' }}
+          />
         </span>
         <span className="inv-name">
           <strong>
@@ -218,6 +219,9 @@ export default function InventoryPage({assignedFarmId}) {
         poundsPerPackage: Number(draft.poundsPerPackage),
         isLive: draft.isLive,
         isFeatured: draft.isFeatured,
+        photoPath: draft.photo,
+        cookingTags: draft.cookingTags,
+        photo: storageUrl(draft.photo, 'produtcut-photos'),
       }
       setCuts((list) => list.map((cut) => (cut.id === updated.id ? updated : cut)))
       setDraft(toDraft(updated))

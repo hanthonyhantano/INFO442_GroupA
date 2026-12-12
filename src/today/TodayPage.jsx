@@ -7,6 +7,7 @@ import {
   processingProgress, splitTasks, taskCounts, weekStats,
 } from './today'
 import './today.css'
+import { notifyCountsChanged } from '../navigation/useProducerCounts'
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
@@ -75,6 +76,7 @@ export default function TodayPage() {
     setTasks((list) => list.map((item) => (item.key === task.key ? { ...item, isCompleted: done } : item)))
     try {
       await setTaskDone(task.rowId, done)
+      notifyCountsChanged()
     } catch {
       setTasks((list) => list.map((item) => (item.key === task.key ? { ...item, isCompleted: !done } : item)))
       setError('Something went wrong. Try again.')
@@ -158,9 +160,27 @@ export default function TodayPage() {
         <section className="today-card" aria-label="This week">
           <h3>THIS WEEK</h3>
           <dl>
-            <div><dt>Packages available</dt><dd>{week.packagesAvailable}</dd></div>
-            <div><dt>Pending value</dt><dd>{money.format(week.pendingValue)}</dd></div>
-            <div><dt>Confirmed orders</dt><dd>{week.confirmedOrders}</dd></div>
+            <div>
+              <dt>
+                Packages available
+                <small>Ready to sell across your cuts (on hand minus held)</small>
+              </dt>
+              <dd>{week.packagesAvailable}</dd>
+            </div>
+            <div>
+              <dt>
+                Pending value
+                <small>Estimated total of new requests waiting for you</small>
+              </dt>
+              <dd>{money.format(week.pendingValue)}</dd>
+            </div>
+            <div>
+              <dt>
+                Confirmed orders
+                <small>Confirmed and waiting to be packed</small>
+              </dt>
+              <dd>{week.confirmedOrders}</dd>
+            </div>
           </dl>
         </section>
         <section className="today-card" aria-label="Next processing date">
