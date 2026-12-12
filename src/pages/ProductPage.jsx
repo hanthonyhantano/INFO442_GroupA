@@ -26,7 +26,7 @@ const money = (n) => `$${n.toFixed(2)}`;
 const CUT_COLUMNS = `
   id, name, description, photo, cooking_tags,
   price_per_pound, pounds_per_package, is_live, cow_parts(name),
-  farm:farms ( id, name, town, state, logo )
+    farm:farms ( id, name, town, state, logo, delivery_enabled, pickup_enabled, delivery_zips, delivery_zones ( zip_codes ) )
 `;
 
 // Only use a Supabase image value if it's a full URL the browser can load
@@ -62,6 +62,15 @@ function toProduct(row, stock) {
       name: farm.name ?? "a local farm",
       town: [farm.town, farm.state].filter(Boolean).join(", "),
       logo: storageUrl(farm.logo) || fallbackFarmLogo(farm.id),
+      deliveryEnabled: farm.delivery_enabled !== false,
+      pickupEnabled: farm.pickup_enabled !== false,
+      // Same sources as the Farm page: delivery zones, plus the older farms.delivery_zips list.
+      deliveryZips: [
+        ...new Set([
+          ...(farm.delivery_zips ?? []),
+          ...(farm.delivery_zones ?? []).flatMap((z) => z.zip_codes ?? []),
+        ].map(String)),
+      ],
     },
   };
 }
@@ -176,12 +185,15 @@ export default function ProductPage() {
   const cook = product.cook[activeMethod];
 
   const total = product.pricePerLb * size * qty;
-  const delivers = Boolean(zip) && product.deliveryZips.includes(zip);
+  const delivers =
+    Boolean(zip) && product.farm.deliveryEnabled && product.farm.deliveryZips.includes(zip);
   const deliveryText = delivers
-    ? `Delivers ${product.nextDelivery}`
-    : zip
+    ? `Delivers to ${zip}`
+    : !zip
+    ? "Set your ZIP for delivery"
+    : product.farm.pickupEnabled
     ? "Pickup only"
-    : "Set your ZIP for delivery";
+    : `No delivery to ${zip}`;
 
   const handleAddToCart = async () => {
     if (qty > canAdd || addStatus === "adding") return;
