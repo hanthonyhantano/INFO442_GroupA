@@ -26,6 +26,8 @@ export default function CheckoutPage({
   const [pending, setPending] = useState(null);
   const lock = useRef(false);
   const [fulfillment, setFulfillment] = useState({});
+  const [attempted, setAttempted] = useState(false);
+
   const groups = groupItems(items).map((group) => {
     const option = options.find((farm) => String(farm.id) === String(group.farm.id));
     const choice = fulfillment[group.farm.id];
@@ -35,33 +37,41 @@ export default function CheckoutPage({
   const subtotal = groups.reduce((sum, group) => sum + group.subtotal, 0);
   const deliveryFees = groups.reduce((sum, group) => sum + (group.deliveryFee ?? 0), 0);
 
+  function fulfillmentProblem() {
+  if (!options.length) return null;
+  if (groups.some(({ choice }) => !choice?.method))
+    return "Choose fulfillment for each farm.";
+  for (const { option, choice, subtotal, deliveryFee } of groups) {
+    if (
+      choice.method === "pickup" &&
+      (!option?.pickup_enabled ||
+        !option.pickup_locations.some(
+          (place) => String(place.id) === String(choice.pickupId),
+        ))
+    )
+      return "Choose a pickup location.";
+    if (
+      choice.method === "delivery" &&
+      (!contact.address.trim() ||
+        !/^\d{5}$/.test(contact.zip) ||
+        subtotal < Number(option?.delivery_minimum ?? 0) ||
+        !option?.delivery_enabled ||
+        deliveryFee === null)
+    )
+      return "Check the delivery address, ZIP, and farm minimum.";
+  }
+  return null;
+}
+
+const cartError = attempted && !pending ? fulfillmentProblem() : null;
+
   async function submit(event) {
     event.preventDefault();
     if (lock.current || !submitOrder) return;
+    setAttempted(true);
     const found = pending ? {} : validateCheckout(contact, items);
-    for (const group of pending ? [] : groups) {
-      const { option, choice, deliveryFee } = group;
-      if (
-        options.length &&
-        (!choice?.method ||
-          (choice.method === "pickup" &&
-            (!option?.pickup_enabled || !option.pickup_locations.some(
-              (place) => String(place.id) === String(choice.pickupId),
-            ))))
-      )
-        found.cart = "Choose fulfillment for each farm.";
-      if (
-        choice?.method === "delivery" &&
-        (!contact.address.trim() ||
-          !/^\d{5}$/.test(contact.zip) ||
-          group.subtotal < Number(option?.delivery_minimum ?? 0) ||
-          !option?.delivery_enabled ||
-          deliveryFee === null)
-      )
-        found.cart = "Check the delivery address, ZIP, and farm minimum.";
-    }
     setErrors(found);
-    if (Object.keys(found).length) return;
+    if (Object.keys(found).length || (!pending && fulfillmentProblem())) return;
     lock.current = true;
     setSending(true);
     try {
@@ -163,11 +173,13 @@ export default function CheckoutPage({
           <h2>Pickup or delivery</h2>
           {groups.map((group) => {
             const { option, choice = {}, deliveryFee } = group;
-            const change = (value) =>
-              setFulfillment({
-                ...fulfillment,
-                [group.farm.id]: { ...choice, ...value },
-              });
+            const change = (value) => {
+              setFulfillment((prev) => ({
+                ...prev,
+                [group.farm.id]: { ...prev[group.farm.id], ...value },
+              }));
+              setErrors(({ submit, ...rest }) => rest);
+            };
             return (
               <fieldset
                 key={group.farm.id}
@@ -254,8 +266,8 @@ export default function CheckoutPage({
               submitted.
             </p>
           )}
-          {(errors.cart || errors.submit) && (
-            <p role="alert">{errors.cart || errors.submit}</p>
+          {(cartError || errors.submit) && (
+            <p role="alert" className="checkout-error">{cartError || errors.submit}</p>
           )}
           {pending && !sending && (
             <p role="status">
