@@ -5,6 +5,23 @@ import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api'
 const WA_CENTER = { lat: 47.4, lng: -120.5 }
 const round = (n) => Math.round(n * 1e6) / 1e6
 
+// Google's address lookup (needs the Geocoding API turned on for the key).
+async function googleLookup(text) {
+  const { results } = await new window.google.maps.Geocoder().geocode({ address: text, region: 'us' })
+  if (!results?.length) return null
+  const loc = results[0].geometry.location
+  return { lat: loc.lat(), lng: loc.lng(), label: results[0].formatted_address }
+}
+
+// Free OpenStreetMap lookup, used when Google's lookup isn't available.
+async function openStreetMapLookup(text) {
+  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=' + encodeURIComponent(text)
+  const response = await fetch(url, { headers: { Accept: 'application/json' } })
+  if (!response.ok) return null
+  const [first] = await response.json()
+  return first ? { lat: Number(first.lat), lng: Number(first.lon), label: first.display_name, osm: true } : null
+}
+
 function toPoint(lat, lng) {
   if (lat === '' || lat == null || lng === '' || lng == null) return null
   const point = { lat: Number(lat), lng: Number(lng) }
@@ -40,12 +57,26 @@ export default function FarmLocation({ profile, set }) {
     setFinding(true)
     setStatus('')
     try {
-      const { results } = await new window.google.maps.Geocoder().geocode({ address: text, region: 'us' })
-      if (!results?.length) throw new Error('No results')
-      const loc = results[0].geometry.location
-      place(loc.lat(), loc.lng(), `Pin placed at ${results[0].formatted_address}. Drag it to adjust, then save.`)
+      let found = null
+      try {
+        if (window.google?.maps?.Geocoder) found = await googleLookup(text)
+      } catch (error) {
+        // REQUEST_DENIED here means the Geocoding API isn't enabled for this key.
+        console.warn('Google address lookup failed, trying OpenStreetMap:', error?.code ?? error)
+      }
+      if (!found) found = await openStreetMapLookup(text)
+      if (!found) {
+        setStatus("We couldn't find that place. Try a fuller address, or click the map where your farm is.")
+        return
+      }
+      place(
+        found.lat,
+        found.lng,
+        `Pin placed at ${found.label}. Drag it to adjust, then save.` +
+          (found.osm ? ' (Search by © OpenStreetMap contributors)' : ''),
+      )
     } catch {
-      setStatus("We couldn't find that place. Click the map where your farm is instead.")
+      setStatus("We couldn't search right now. Click the map where your farm is instead.")
     } finally {
       setFinding(false)
     }
@@ -61,22 +92,24 @@ export default function FarmLocation({ profile, set }) {
 
       <div className="fp-location-search">
         <label>
-          Find your farm
-          <input
-            value={query}
-            placeholder="Street address or town"
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault() // don't submit the whole profile form
-                find()
-              }
-            }}
-          />
+          Search your location
+          <span className="fp-location-row">
+            <input
+              value={query}
+              placeholder="Street address, town or ZIP"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault() // don't submit the whole profile form
+                  find()
+                }
+              }}
+            />
+            <button type="button" onClick={find} disabled={finding}>
+              {finding ? 'Searching…' : 'Search'}
+            </button>
+          </span>
         </label>
-        <button type="button" onClick={find} disabled={!isLoaded || finding}>
-          {finding ? 'Finding…' : 'Find on map'}
-        </button>
       </div>
 
       <div className="fp-location-map">
