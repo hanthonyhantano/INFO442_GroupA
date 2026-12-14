@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { loadProfile, saveProfile } from '../../profile/profileApi'
 import { readPhoto, validate, splitList } from '../../profile/profile'
 import Fulfillment from '../../profile/Fulfillment'
+import FarmLocation from '../../profile/FarmLocation'
 import { storageUrl } from '../../lib/farmPhotos'
 import cover from '../../profile/assets/cover.png'
 import gallery from '../../profile/assets/gallery.png'
@@ -323,6 +324,7 @@ export default function FarmProfile() {
               {input('contact_phone', 'Phone', 'tel')}
             </div>
           </section>
+          <FarmLocation profile={draft} set={set} />
         </div>
       </fieldset>
       {error && (
